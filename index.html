@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Espejos — Control de ventas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#17181a; --panel:#1f2023; --panel-2:#25262b; --border:#34353a;
+    --text:#eeece7; --text-dim:#a3a0a6;
+    --silver:#8fb4c4; --silver-soft:rgba(143,180,196,0.14);
+    --copper:#c98a4b; --copper-soft:rgba(201,138,75,0.14);
+    --gold:#d1ab52; --danger:#c96257; --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  body{ margin:0; background:var(--bg); color:var(--text); font-family:'Inter',sans-serif; -webkit-font-smoothing:antialiased; padding:28px 20px 60px; }
+  .app{ max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:22px; }
+  .hidden{ display:none !important; }
+
+  /* GATE SCREENS */
+  .gate{ min-height:70vh; display:flex; align-items:center; justify-content:center; }
+  .gate-card{ background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:32px 30px; max-width:440px; width:100%; }
+  .gate-card h2{ font-family:'Fraunces',serif; font-size:1.4rem; margin:0 0 6px; }
+  .gate-card p{ color:var(--text-dim); font-size:0.9rem; line-height:1.5; }
+  .gate-card label{ display:flex; flex-direction:column; gap:6px; font-size:0.82rem; color:var(--text-dim); margin-top:14px; }
+  .gate-card input{ background:var(--panel-2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:10px 11px; font-size:0.92rem; }
+  .gate-error{ color:var(--danger); font-size:0.85rem; margin-top:10px; min-height:1.2em; }
+  .setup-steps{ text-align:left; font-size:0.85rem; color:var(--text-dim); line-height:1.7; }
+  .setup-steps code{ background:var(--panel-2); padding:1px 6px; border-radius:5px; color:var(--gold); font-family:'IBM Plex Mono',monospace; }
+
+  /* HERO */
+  .hero{ display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; padding-bottom:18px; border-bottom:1px solid var(--border); }
+  .brand{ display:flex; align-items:center; gap:14px; }
+  .brand h1{ font-family:'Fraunces',serif; font-weight:600; font-size:1.9rem; margin:0; letter-spacing:-0.01em; }
+  .brand h1 span{ color:var(--gold); font-style:italic; font-weight:500; }
+  .tagline{ margin:2px 0 0; color:var(--text-dim); font-size:0.88rem; }
+  .header-controls{ display:flex; align-items:flex-end; gap:14px; flex-wrap:wrap; }
+  .month-picker{ display:flex; flex-direction:column; gap:4px; }
+  .month-picker label{ font-size:0.75rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-dim); }
+  select{ background:var(--panel-2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:9px 12px; font-family:'Inter',sans-serif; font-size:0.9rem; }
+  .btn-logout{ background:transparent; border:1px solid var(--border); color:var(--text-dim); border-radius:8px; padding:9px 14px; cursor:pointer; font-size:0.82rem; }
+  .btn-logout:hover{ color:var(--text); border-color:var(--text-dim); }
+
+  /* STATS */
+  .stats-grid{ display:grid; grid-template-columns:1fr 1fr 2fr; gap:14px; }
+  @media (max-width:760px){ .stats-grid{ grid-template-columns:1fr 1fr; } .split-wrap{ grid-column:1/-1; } }
+  .stat-card{ background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:16px 18px; border-top:3px solid var(--accent); position:relative; }
+  .stat-label{ display:block; font-size:0.74rem; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px; }
+  .stat-value{ display:block; font-family:'IBM Plex Mono',monospace; font-size:1.5rem; font-weight:600; }
+  .split-wrap{ display:grid; grid-template-columns:1fr auto 1fr; align-items:stretch; background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+  .split-wrap .stat-card{ border:none; border-top:3px solid var(--accent); border-radius:0; }
+  .mirror-seam{ width:2px; background:linear-gradient(180deg, var(--silver), var(--copper)); position:relative; overflow:hidden; }
+  .mirror-seam::after{ content:''; position:absolute; inset:-40% -200%; width:8px; background:linear-gradient(180deg, transparent, rgba(255,255,255,0.55), transparent); animation:shine 5s ease-in-out infinite; }
+  @keyframes shine{ 0%,100%{ transform:translateY(-60%);} 50%{ transform:translateY(60%);} }
+  @media (prefers-reduced-motion:reduce){ .mirror-seam::after{ animation:none; } }
+
+  .panel{ background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px; }
+  .panel h2{ font-family:'Fraunces',serif; font-weight:600; font-size:1.05rem; margin:0 0 12px; }
+  .charts-grid{ display:grid; grid-template-columns:1.4fr 1fr; gap:14px; }
+  @media (max-width:760px){ .charts-grid{ grid-template-columns:1fr; } }
+  .charts-grid canvas{ max-height:230px; }
+
+  .field-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px 14px; }
+  @media (max-width:700px){ .field-grid{ grid-template-columns:1fr 1fr; } }
+  @media (max-width:460px){ .field-grid{ grid-template-columns:1fr; } }
+  .field-grid label{ display:flex; flex-direction:column; gap:6px; font-size:0.8rem; color:var(--text-dim); }
+  input, select.field{ background:var(--panel-2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:10px 11px; font-family:'Inter',sans-serif; font-size:0.92rem; }
+  input:focus, select:focus{ outline:2px solid var(--gold); outline-offset:1px; }
+  .extra-block{ border:1px dashed var(--border); border-radius:10px; padding:12px 14px; margin-top:14px; }
+  .extra-block-title{ display:flex; align-items:center; gap:8px; font-size:0.86rem; font-weight:600; margin-bottom:2px; }
+  .extra-fields{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:10px; }
+  @media (max-width:460px){ .extra-fields{ grid-template-columns:1fr; } }
+  .preview-split{ display:flex; gap:16px; margin:14px 0 4px; font-family:'IBM Plex Mono',monospace; font-size:0.9rem; flex-wrap:wrap; }
+  .preview-item{ padding:6px 12px; border-radius:8px; background:var(--panel-2); border:1px solid var(--border); }
+  .accent-silver{ color:var(--silver); }
+  .accent-copper{ color:var(--copper); }
+  .form-actions{ display:flex; gap:10px; margin-top:14px; }
+  .btn-primary{ background:var(--gold); color:#1a1508; border:none; border-radius:8px; padding:11px 20px; font-weight:600; cursor:pointer; font-size:0.92rem; }
+  .btn-primary:hover{ filter:brightness(1.08); }
+  .btn-ghost{ background:transparent; color:var(--text-dim); border:1px solid var(--border); border-radius:8px; padding:11px 16px; cursor:pointer; font-size:0.88rem; }
+  .btn-ghost:hover{ color:var(--text); border-color:var(--text-dim); }
+
+  .table-header{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
+  .table-header span{ color:var(--text-dim); font-size:0.82rem; }
+  .table-wrap{ overflow-x:auto; }
+  table{ width:100%; border-collapse:collapse; font-size:0.83rem; min-width:1000px; }
+  th{ text-align:left; color:var(--text-dim); font-weight:500; text-transform:uppercase; font-size:0.68rem; letter-spacing:0.05em; padding:8px 10px; border-bottom:1px solid var(--border); }
+  td{ padding:9px 10px; border-bottom:1px solid var(--border); }
+  td.mono{ font-family:'IBM Plex Mono',monospace; }
+  .tag{ padding:3px 9px; border-radius:20px; font-size:0.74rem; font-weight:600; }
+  .tag-facundo{ background:var(--silver-soft); color:var(--silver); }
+  .tag-cristian{ background:var(--copper-soft); color:var(--copper); }
+  .row-actions{ display:flex; gap:6px; }
+  .icon-btn{ background:transparent; border:1px solid var(--border); color:var(--text-dim); border-radius:6px; padding:4px 8px; cursor:pointer; font-size:0.85rem; }
+  .icon-btn:hover{ color:var(--text); border-color:var(--text-dim); }
+  .empty-row td{ text-align:center; color:var(--text-dim); padding:26px 10px; }
+  .muted{ color:var(--text-dim); }
+</style>
+</head>
+<body>
+
+<!-- PANTALLA DE CONFIGURACIÓN (se muestra si falta completar firebaseConfig) -->
+<div id="setupScreen" class="gate hidden">
+  <div class="gate-card">
+    <h2>Falta configurar Firebase</h2>
+    <p>Esta página todavía tiene los datos de conexión de ejemplo. Seguí los pasos del archivo <code>README.md</code> que viene junto a este archivo, y reemplazá el objeto <code>firebaseConfig</code> dentro de <code>index.html</code> con los datos reales de tu proyecto de Firebase.</p>
+    <div class="setup-steps">
+      1. Creá un proyecto gratis en <code>firebase.google.com</code><br>
+      2. Activá <code>Firestore Database</code><br>
+      3. Activá <code>Authentication → Email/Password</code> y creá un usuario<br>
+      4. Copiá el <code>firebaseConfig</code> de tu app web<br>
+      5. Pegalo en este archivo, reemplazando los valores <code>"PEGA_TU_..."</code>
+    </div>
+  </div>
+</div>
+
+<!-- PANTALLA DE LOGIN -->
+<div id="loginScreen" class="gate hidden">
+  <div class="gate-card">
+    <h2>Espejos — Ingresar</h2>
+    <p>Usá el email y contraseña que crearon en Firebase para acceder al panel compartido.</p>
+    <form id="loginForm">
+      <label>Email
+        <input type="email" id="loginEmail" required>
+      </label>
+      <label>Contraseña
+        <input type="password" id="loginPassword" required>
+      </label>
+      <div class="form-actions">
+        <button type="submit" class="btn-primary">Ingresar</button>
+      </div>
+      <div class="gate-error" id="loginError"></div>
+    </form>
+  </div>
+</div>
+
+<!-- APP PRINCIPAL -->
+<div id="appScreen" class="app hidden">
+
+  <header class="hero">
+    <div class="brand">
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M8 18C8 9.16 14.27 4 20 4C25.73 4 32 9.16 32 18V28C32 32.42 26.63 36 20 36C13.37 36 8 32.42 8 28V18Z" fill="#221f24" stroke="url(#seam)" stroke-width="2"/>
+        <path d="M13 18C13 11.8 16.9 8.4 20 8.4C23.1 8.4 27 11.8 27 18V27C27 30 23.9 32.4 20 32.4C16.1 32.4 13 30 13 27V18Z" fill="#2c2a30"/>
+        <defs><linearGradient id="seam" x1="8" y1="4" x2="32" y2="36"><stop stop-color="#8fb4c4"/><stop offset="1" stop-color="#c98a4b"/></linearGradient></defs>
+      </svg>
+      <div>
+        <h1>Espejos <span>Taller</span></h1>
+        <p class="tagline">Ventas y reparto — Facundo & Cristian</p>
+      </div>
+    </div>
+    <div class="header-controls">
+      <div class="month-picker">
+        <label for="mesSelect">Período</label>
+        <select id="mesSelect"></select>
+      </div>
+      <button class="btn-logout" id="logoutBtn">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <section class="stats-grid">
+    <div class="stat-card" style="--accent:var(--gold)">
+      <span class="stat-label">Ventas</span>
+      <span class="stat-value" id="statVentas">0</span>
+    </div>
+    <div class="stat-card" style="--accent:var(--gold)">
+      <span class="stat-label">Facturado (espejo + extras)</span>
+      <span class="stat-value" id="statFacturado">$0</span>
+    </div>
+    <div class="split-wrap">
+      <div class="stat-card" style="--accent:var(--silver)">
+        <span class="stat-label">Facundo</span>
+        <span class="stat-value" id="statFacundo">$0</span>
+      </div>
+      <div class="mirror-seam" aria-hidden="true"></div>
+      <div class="stat-card" style="--accent:var(--copper)">
+        <span class="stat-label">Cristian</span>
+        <span class="stat-value" id="statCristian">$0</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="charts-grid">
+    <div class="panel">
+      <h2>Facturación por mes</h2>
+      <canvas id="chartMensual"></canvas>
+    </div>
+    <div class="panel">
+      <h2>Reparto del período</h2>
+      <canvas id="chartReparto"></canvas>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 id="formTitle">Cargar venta</h2>
+    <form id="ventaForm">
+      <div class="field-grid">
+        <label>Fecha
+          <input type="date" id="fFecha" required>
+        </label>
+        <label>Medida (ej: 70x170)
+          <input type="text" id="fMedida" placeholder="ancho x alto" required>
+        </label>
+        <label>Forma
+          <select id="fForma" class="field">
+            <option value="">Sin especificar</option>
+            <option value="Redondo">Redondo</option>
+            <option value="Recto abajo, redondeado arriba">Recto abajo, redondeado arriba</option>
+            <option value="Recto">Recto</option>
+          </select>
+        </label>
+        <label>Marco
+          <select id="fMarco" class="field" required>
+            <option value="" disabled selected>Elegir…</option>
+            <option>PVC blanco</option>
+            <option>PVC negro</option>
+            <option>Melamina</option>
+            <option>Aluminio negro</option>
+          </select>
+        </label>
+        <label>Cliente
+          <input type="text" id="fCliente" required>
+        </label>
+        <label>Vendido por
+          <select id="fVendedor" class="field" required>
+            <option value="Facundo">Facundo</option>
+            <option value="Cristian">Cristian</option>
+          </select>
+        </label>
+        <label>Precio del espejo ($)
+          <input type="number" id="fPrecio" min="0" step="1" required>
+        </label>
+      </div>
+
+      <div class="extra-block">
+        <label class="extra-block-title">
+          <input type="checkbox" id="fEnvioReq" style="width:auto;">
+          Requiere envío (100% para quien lo hace)
+        </label>
+        <div class="extra-fields hidden" id="envioFields">
+          <label>Monto envío ($)
+            <input type="number" id="fEnvioMonto" min="0" step="1">
+          </label>
+          <label>Lo hace
+            <select id="fEnvioHizo" class="field">
+              <option value="Facundo">Facundo</option>
+              <option value="Cristian">Cristian</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="extra-block">
+        <label class="extra-block-title">
+          <input type="checkbox" id="fColocacionReq" style="width:auto;">
+          Requiere colocación (100% para quien lo hace)
+        </label>
+        <div class="extra-fields hidden" id="colocacionFields">
+          <label>Monto colocación ($)
+            <input type="number" id="fColocacionMonto" min="0" step="1">
+          </label>
+          <label>Lo hace
+            <select id="fColocacionHizo" class="field">
+              <option value="Facundo">Facundo</option>
+              <option value="Cristian">Cristian</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="preview-split" id="previewSplit"></div>
+      <div class="form-actions">
+        <button type="submit" class="btn-primary">Guardar venta</button>
+        <button type="button" id="cancelEdit" class="btn-ghost" hidden>Cancelar edición</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="table-header">
+      <h2 style="margin:0">Detalle del período</h2>
+      <span id="tableCount"></span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Fecha</th><th>Medida</th><th>Forma</th><th>Marco</th><th>Cliente</th>
+            <th>Vendió</th><th>Precio espejo</th><th>Envío</th><th>Colocación</th>
+            <th>Facundo</th><th>Cristian</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="ventasTbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore, collection, addDoc, doc, updateDoc, deleteDoc, onSnapshot, getDocs
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {
+  getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+// ======================================================================
+// 1) PEGÁ ACÁ LOS DATOS DE TU PROYECTO DE FIREBASE (ver README.md)
+// ======================================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyDpPC-QYoD1ufLL5VgptXpnQCBVl3uIMYw",
+  authDomain: "espejos-alutan.firebaseapp.com",
+  projectId: "espejos-alutan",
+  storageBucket: "espejos-alutan.firebasestorage.app",
+  messagingSenderId: "239101677387",
+  appId: "1:239101677387:web:c22bd2e5ec546adf78e2ce",
+};
+// ======================================================================
+
+const needsSetup = firebaseConfig.apiKey.startsWith('PEGA_TU_');
+
+if(needsSetup){
+  document.getElementById('setupScreen').classList.remove('hidden');
+} else {
+  runApp();
+}
+
+function runApp(){
+  const app = initializeApp(firebaseConfig);
+  const db = getAuth ? getFirestore(app) : null;
+  const auth = getAuth(app);
+  const ventasCol = collection(db, 'ventas');
+
+  let ventas = [];
+  let editingId = null;
+  let chartMensual, chartReparto;
+  let unsubscribeVentas = null;
+
+  const seed = {
+    fecha: '2026-07-06', medida: '70x170', forma: '', marco: 'PVC negro',
+    cliente: 'Sofía Poli', vendedor: 'Facundo', precio: 98000,
+    envioRequiere: false, envioMonto: 0, envioHizo: '',
+    colocacionRequiere: false, colocacionMonto: 0, colocacionHizo: ''
+  };
+
+  onAuthStateChanged(auth, (user) => {
+    if(user){
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('appScreen').classList.remove('hidden');
+      iniciarEscucha();
+    } else {
+      document.getElementById('appScreen').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+      if(unsubscribeVentas) unsubscribeVentas();
+    }
+  });
+
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    const errorEl = document.getElementById('loginError');
+    errorEl.textContent = '';
+    try{
+      await signInWithEmailAndPassword(auth, email, password);
+    }catch(err){
+      errorEl.textContent = 'No se pudo ingresar. Revisá el email y la contraseña.';
+    }
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', () => signOut(auth));
+
+  async function iniciarEscucha(){
+    let seeded = false;
+    unsubscribeVentas = onSnapshot(ventasCol, async (snap) => {
+      if(snap.empty && !seeded){
+        seeded = true;
+        await addDoc(ventasCol, seed);
+        return;
+      }
+      ventas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      poblarMeses(true);
+      renderTodo();
+    }, (err) => {
+      console.error('Error escuchando Firestore', err);
+    });
+  }
+
+  function formatMoney(n){
+    return (Number(n)||0).toLocaleString('es-AR', { style:'currency', currency:'ARS', maximumFractionDigits:0 });
+  }
+
+  function calcularReparto(v){
+    const precio = Number(v.precio) || 0;
+    let facundo = 0, cristian = 0;
+    if(v.vendedor === 'Facundo'){ facundo += precio * 0.15; cristian += precio * 0.85; }
+    else { cristian += precio; }
+    if(v.envioRequiere){
+      const m = Number(v.envioMonto) || 0;
+      if(v.envioHizo === 'Facundo') facundo += m; else cristian += m;
+    }
+    if(v.colocacionRequiere){
+      const m = Number(v.colocacionMonto) || 0;
+      if(v.colocacionHizo === 'Facundo') facundo += m; else cristian += m;
+    }
+    return { facundo, cristian };
+  }
+
+  function totalVenta(v){
+    let t = Number(v.precio) || 0;
+    if(v.envioRequiere) t += Number(v.envioMonto) || 0;
+    if(v.colocacionRequiere) t += Number(v.colocacionMonto) || 0;
+    return t;
+  }
+
+  function mesKey(fecha){ return fecha.slice(0,7); }
+  function mesLabel(key){
+    const [y,m] = key.split('-');
+    const meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    return `${meses[parseInt(m,10)-1]} ${y}`;
+  }
+
+  function poblarMeses(preserve){
+    const select = document.getElementById('mesSelect');
+    const prev = select.value;
+    const metas = new Set(ventas.map(v => mesKey(v.fecha)));
+    const ordenado = Array.from(metas).sort().reverse();
+    select.innerHTML = '<option value="all">Todo el historial</option>' +
+      ordenado.map(k => `<option value="${k}">${mesLabel(k)}</option>`).join('');
+    if(preserve && (prev === 'all' || ordenado.includes(prev))){
+      select.value = prev;
+    } else if(ordenado.length){
+      select.value = ordenado[0];
+    } else {
+      select.value = 'all';
+    }
+  }
+
+  function ventasFiltradas(){
+    const sel = document.getElementById('mesSelect').value;
+    if(sel === 'all') return ventas;
+    return ventas.filter(v => mesKey(v.fecha) === sel);
+  }
+
+  function renderStats(){
+    const list = ventasFiltradas();
+    const totalFacturado = list.reduce((a,v) => a + totalVenta(v), 0);
+    const totalFacundo = list.reduce((a,v) => a + calcularReparto(v).facundo, 0);
+    const totalCristian = list.reduce((a,v) => a + calcularReparto(v).cristian, 0);
+    document.getElementById('statVentas').textContent = list.length;
+    document.getElementById('statFacturado').textContent = formatMoney(totalFacturado);
+    document.getElementById('statFacundo').textContent = formatMoney(totalFacundo);
+    document.getElementById('statCristian').textContent = formatMoney(totalCristian);
+  }
+
+  function extraCelda(requiere, monto, hizo){
+    if(!requiere) return '<span class="muted">—</span>';
+    return `${formatMoney(monto)} <span class="muted">(${hizo})</span>`;
+  }
+
+  function renderTabla(){
+    const tbody = document.getElementById('ventasTbody');
+    const list = [...ventasFiltradas()].sort((a,b) => b.fecha.localeCompare(a.fecha));
+    document.getElementById('tableCount').textContent = `${list.length} venta${list.length===1?'':'s'}`;
+    if(list.length === 0){
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="12">Todavía no hay ventas cargadas en este período. Cargá la primera abajo.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = list.map(v => {
+      const r = calcularReparto(v);
+      const [y,m,d] = v.fecha.split('-');
+      return `<tr>
+        <td>${d}/${m}/${y}</td>
+        <td>${v.medida || '-'}</td>
+        <td>${v.forma || '-'}</td>
+        <td>${v.marco || '-'}</td>
+        <td>${v.cliente || '-'}</td>
+        <td><span class="tag tag-${v.vendedor.toLowerCase()}">${v.vendedor}</span></td>
+        <td class="mono">${formatMoney(v.precio)}</td>
+        <td class="mono">${extraCelda(v.envioRequiere, v.envioMonto, v.envioHizo)}</td>
+        <td class="mono">${extraCelda(v.colocacionRequiere, v.colocacionMonto, v.colocacionHizo)}</td>
+        <td class="mono accent-silver">${formatMoney(r.facundo)}</td>
+        <td class="mono accent-copper">${formatMoney(r.cristian)}</td>
+        <td class="row-actions">
+          <button class="icon-btn" data-action="edit" data-id="${v.id}" title="Editar">✎</button>
+          <button class="icon-btn" data-action="del" data-id="${v.id}" title="Eliminar">🗑</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function renderCharts(){
+    const porMes = {};
+    ventas.forEach(v => {
+      const k = mesKey(v.fecha);
+      porMes[k] = (porMes[k] || 0) + totalVenta(v);
+    });
+    const keys = Object.keys(porMes).sort();
+    const labels = keys.map(mesLabel);
+    const data = keys.map(k => porMes[k]);
+
+    const ctx1 = document.getElementById('chartMensual').getContext('2d');
+    if(chartMensual) chartMensual.destroy();
+    chartMensual = new Chart(ctx1, {
+      type: 'bar',
+      data: { labels, datasets: [{ label:'Facturado', data, backgroundColor:'#d1ab52', borderRadius:6, maxBarThickness:40 }] },
+      options: {
+        plugins: { legend: { display:false } },
+        scales: {
+          x: { ticks:{ color:'#c9c6cc' }, grid:{ display:false } },
+          y: { ticks:{ color:'#c9c6cc', callback:v => '$'+Number(v).toLocaleString('es-AR') }, grid:{ color:'#2c2d31' } }
+        }
+      }
+    });
+
+    const list = ventasFiltradas();
+    const totalFacundo = list.reduce((a,v) => a + calcularReparto(v).facundo, 0);
+    const totalCristian = list.reduce((a,v) => a + calcularReparto(v).cristian, 0);
+    const ctx2 = document.getElementById('chartReparto').getContext('2d');
+    if(chartReparto) chartReparto.destroy();
+    chartReparto = new Chart(ctx2, {
+      type: 'doughnut',
+      data: { labels:['Facundo','Cristian'], datasets:[{ data:[totalFacundo, totalCristian], backgroundColor:['#8fb4c4','#c98a4b'], borderColor:'#1f2023', borderWidth:3 }] },
+      options: { plugins: { legend: { labels: { color:'#eeece7' } } }, cutout:'62%' }
+    });
+  }
+
+  function actualizarPreview(){
+    const v = {
+      precio: Number(document.getElementById('fPrecio').value) || 0,
+      vendedor: document.getElementById('fVendedor').value,
+      envioRequiere: document.getElementById('fEnvioReq').checked,
+      envioMonto: Number(document.getElementById('fEnvioMonto').value) || 0,
+      envioHizo: document.getElementById('fEnvioHizo').value,
+      colocacionRequiere: document.getElementById('fColocacionReq').checked,
+      colocacionMonto: Number(document.getElementById('fColocacionMonto').value) || 0,
+      colocacionHizo: document.getElementById('fColocacionHizo').value
+    };
+    const r = calcularReparto(v);
+    document.getElementById('previewSplit').innerHTML =
+      `<span class="preview-item accent-silver">Facundo: ${formatMoney(r.facundo)}</span>` +
+      `<span class="preview-item accent-copper">Cristian: ${formatMoney(r.cristian)}</span>`;
+  }
+
+  function resetForm(){
+    editingId = null;
+    document.getElementById('ventaForm').reset();
+    document.getElementById('envioFields').classList.add('hidden');
+    document.getElementById('colocacionFields').classList.add('hidden');
+    document.getElementById('formTitle').textContent = 'Cargar venta';
+    document.getElementById('cancelEdit').hidden = true;
+    actualizarPreview();
+  }
+
+  function renderTodo(){
+    renderStats();
+    renderTabla();
+    renderCharts();
+  }
+
+  document.getElementById('mesSelect').addEventListener('change', renderTodo);
+
+  document.getElementById('fEnvioReq').addEventListener('change', (e) => {
+    document.getElementById('envioFields').classList.toggle('hidden', !e.target.checked);
+    actualizarPreview();
+  });
+  document.getElementById('fColocacionReq').addEventListener('change', (e) => {
+    document.getElementById('colocacionFields').classList.toggle('hidden', !e.target.checked);
+    actualizarPreview();
+  });
+
+  document.getElementById('ventaForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const venta = {
+      fecha: document.getElementById('fFecha').value,
+      medida: document.getElementById('fMedida').value.trim(),
+      forma: document.getElementById('fForma').value,
+      marco: document.getElementById('fMarco').value,
+      cliente: document.getElementById('fCliente').value.trim(),
+      vendedor: document.getElementById('fVendedor').value,
+      precio: Number(document.getElementById('fPrecio').value) || 0,
+      envioRequiere: document.getElementById('fEnvioReq').checked,
+      envioMonto: Number(document.getElementById('fEnvioMonto').value) || 0,
+      envioHizo: document.getElementById('fEnvioHizo').value,
+      colocacionRequiere: document.getElementById('fColocacionReq').checked,
+      colocacionMonto: Number(document.getElementById('fColocacionMonto').value) || 0,
+      colocacionHizo: document.getElementById('fColocacionHizo').value
+    };
+    try{
+      if(editingId){
+        await updateDoc(doc(db, 'ventas', editingId), venta);
+      } else {
+        await addDoc(ventasCol, venta);
+      }
+      resetForm();
+    }catch(err){
+      console.error(err);
+      alert('No se pudo guardar la venta. Revisá tu conexión e intentá de nuevo.');
+    }
+  });
+
+  document.getElementById('cancelEdit').addEventListener('click', resetForm);
+  ['fPrecio','fVendedor','fEnvioMonto','fEnvioHizo','fColocacionMonto','fColocacionHizo']
+    .forEach(id => document.getElementById(id).addEventListener('input', actualizarPreview));
+
+  document.getElementById('ventasTbody').addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-action]');
+    if(!btn) return;
+    const id = btn.dataset.id;
+    if(btn.dataset.action === 'del'){
+      if(!confirm('¿Eliminar esta venta?')) return;
+      try{ await deleteDoc(doc(db, 'ventas', id)); }
+      catch(err){ console.error(err); alert('No se pudo eliminar la venta.'); }
+    } else if(btn.dataset.action === 'edit'){
+      const v = ventas.find(v => v.id === id);
+      if(!v) return;
+      editingId = id;
+      document.getElementById('fFecha').value = v.fecha;
+      document.getElementById('fMedida').value = v.medida;
+      document.getElementById('fForma').value = v.forma;
+      document.getElementById('fMarco').value = v.marco;
+      document.getElementById('fCliente').value = v.cliente;
+      document.getElementById('fVendedor').value = v.vendedor;
+      document.getElementById('fPrecio').value = v.precio;
+      document.getElementById('fEnvioReq').checked = !!v.envioRequiere;
+      document.getElementById('envioFields').classList.toggle('hidden', !v.envioRequiere);
+      document.getElementById('fEnvioMonto').value = v.envioMonto || 0;
+      document.getElementById('fEnvioHizo').value = v.envioHizo || 'Facundo';
+      document.getElementById('fColocacionReq').checked = !!v.colocacionRequiere;
+      document.getElementById('colocacionFields').classList.toggle('hidden', !v.colocacionRequiere);
+      document.getElementById('fColocacionMonto').value = v.colocacionMonto || 0;
+      document.getElementById('fColocacionHizo').value = v.colocacionHizo || 'Facundo';
+      document.getElementById('formTitle').textContent = 'Editar venta';
+      document.getElementById('cancelEdit').hidden = false;
+      actualizarPreview();
+      document.getElementById('ventaForm').scrollIntoView({ behavior:'smooth', block:'center' });
+    }
+  });
+
+  actualizarPreview();
+}
+</script>
+</body>
+</html>
