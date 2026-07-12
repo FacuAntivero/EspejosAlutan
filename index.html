@@ -207,11 +207,12 @@
         </label>
         <label>Forma
           <select id="fForma" class="field">
-            <option value="">Sin especificar</option>
-            <option value="Redondo">Redondo</option>
-            <option value="Recto abajo, redondeado arriba">Recto abajo, redondeado arriba</option>
-            <option value="Recto">Recto</option>
-          </select>
+  <option value="">Sin especificar</option>
+  <option value="Redondo">Redondo</option>
+  <option value="Medio punto">Medio punto</option>
+  <option value="Bordes redondeados">Bordes redondeados</option>
+  <option value="Recto">Recto</option>
+</select>
         </label>
         <label>Marco
           <select id="fMarco" class="field" required>
@@ -232,8 +233,7 @@
           </select>
         </label>
         <label>Precio del espejo ($)
-          <input type="number" id="fPrecio" min="0" step="1" required>
-        </label>
+<input type="text" id="fPrecio" inputmode="numeric" placeholder="0" required>        </label>
       </div>
 
       <div class="extra-block">
@@ -243,7 +243,7 @@
         </label>
         <div class="extra-fields hidden" id="envioFields">
           <label>Monto envío ($)
-            <input type="number" id="fEnvioMonto" min="0" step="1">
+<input type="text" id="fEnvioMonto" inputmode="numeric" placeholder="0">
           </label>
           <label>Lo hace
             <select id="fEnvioHizo" class="field">
@@ -261,7 +261,7 @@
         </label>
         <div class="extra-fields hidden" id="colocacionFields">
           <label>Monto colocación ($)
-            <input type="number" id="fColocacionMonto" min="0" step="1">
+<input type="text" id="fColocacionMonto" inputmode="numeric" placeholder="0">
           </label>
           <label>Lo hace
             <select id="fColocacionHizo" class="field">
@@ -391,6 +391,15 @@ function runApp(){
       console.error('Error escuchando Firestore', err);
     });
   }
+  function formatearMiles(valorStr){
+  const soloNumeros = valorStr.replace(/\D/g, '');
+  if(!soloNumeros) return '';
+  return Number(soloNumeros).toLocaleString('es-AR');
+}
+function numeroDesdeInput(id){
+  const raw = document.getElementById(id).value.replace(/\D/g, '');
+  return raw ? Number(raw) : 0;
+}
 
   function formatMoney(n){
     return (Number(n)||0).toLocaleString('es-AR', { style:'currency', currency:'ARS', maximumFractionDigits:0 });
@@ -533,13 +542,13 @@ function runApp(){
 
   function actualizarPreview(){
     const v = {
-      precio: Number(document.getElementById('fPrecio').value) || 0,
+      precio: numeroDesdeInput('fPrecio') || 0,
       vendedor: document.getElementById('fVendedor').value,
       envioRequiere: document.getElementById('fEnvioReq').checked,
-      envioMonto: Number(document.getElementById('fEnvioMonto').value) || 0,
+      envioMonto: numeroDesdeInput('fEnvioMonto') || 0,
       envioHizo: document.getElementById('fEnvioHizo').value,
       colocacionRequiere: document.getElementById('fColocacionReq').checked,
-      colocacionMonto: Number(document.getElementById('fColocacionMonto').value) || 0,
+      colocacionMonto: numeroDesdeInput('fColocacionMonto') || 0,
       colocacionHizo: document.getElementById('fColocacionHizo').value
     };
     const r = calcularReparto(v);
@@ -606,6 +615,11 @@ function runApp(){
   });
 
   document.getElementById('cancelEdit').addEventListener('click', resetForm);
+  ['fPrecio','fEnvioMonto','fColocacionMonto'].forEach(id => {
+    document.getElementById(id).addEventListener('input', (e) => {
+      e.target.value = formatearMiles(e.target.value);
+    });
+  });
   ['fPrecio','fVendedor','fEnvioMonto','fEnvioHizo','fColocacionMonto','fColocacionHizo']
     .forEach(id => document.getElementById(id).addEventListener('input', actualizarPreview));
 
@@ -627,14 +641,13 @@ function runApp(){
       document.getElementById('fMarco').value = v.marco;
       document.getElementById('fCliente').value = v.cliente;
       document.getElementById('fVendedor').value = v.vendedor;
-      document.getElementById('fPrecio').value = v.precio;
+      document.getElementById('fPrecio').value = Number(v.precio || 0).toLocaleString('es-AR');
       document.getElementById('fEnvioReq').checked = !!v.envioRequiere;
       document.getElementById('envioFields').classList.toggle('hidden', !v.envioRequiere);
-      document.getElementById('fEnvioMonto').value = v.envioMonto || 0;
-      document.getElementById('fEnvioHizo').value = v.envioHizo || 'Facundo';
+document.getElementById('fEnvioMonto').value = Number(v.envioMonto || 0).toLocaleString('es-AR');      document.getElementById('fEnvioHizo').value = v.envioHizo || 'Facundo';
       document.getElementById('fColocacionReq').checked = !!v.colocacionRequiere;
       document.getElementById('colocacionFields').classList.toggle('hidden', !v.colocacionRequiere);
-      document.getElementById('fColocacionMonto').value = v.colocacionMonto || 0;
+      document.getElementById('fColocacionMonto').value = Number(v.colocacionMonto || 0).toLocaleString('es-AR');
       document.getElementById('fColocacionHizo').value = v.colocacionHizo || 'Facundo';
       document.getElementById('formTitle').textContent = 'Editar venta';
       document.getElementById('cancelEdit').hidden = false;
