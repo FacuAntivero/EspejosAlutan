@@ -644,7 +644,8 @@ function numeroDesdeInput(id){
       document.getElementById('fPrecio').value = Number(v.precio || 0).toLocaleString('es-AR');
       document.getElementById('fEnvioReq').checked = !!v.envioRequiere;
       document.getElementById('envioFields').classList.toggle('hidden', !v.envioRequiere);
-document.getElementById('fEnvioMonto').value = Number(v.envioMonto || 0).toLocaleString('es-AR');      document.getElementById('fEnvioHizo').value = v.envioHizo || 'Facundo';
+document.getElementById('fEnvioMonto').value = Number(v.envioMonto || 0).toLocaleString('es-AR');      
+document.getElementById('fEnvioHizo').value = v.envioHizo || 'Facundo';
       document.getElementById('fColocacionReq').checked = !!v.colocacionRequiere;
       document.getElementById('colocacionFields').classList.toggle('hidden', !v.colocacionRequiere);
       document.getElementById('fColocacionMonto').value = Number(v.colocacionMonto || 0).toLocaleString('es-AR');
