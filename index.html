@@ -118,26 +118,6 @@
   </div>
 </div>
 
-<!-- PANTALLA DE LOGIN -->
-<div id="loginScreen" class="gate hidden">
-  <div class="gate-card">
-    <h2>Espejos — Ingresar</h2>
-    <p>Usá el email y contraseña que crearon en Firebase para acceder al panel compartido.</p>
-    <form id="loginForm">
-      <label>Email
-        <input type="email" id="loginEmail" required>
-      </label>
-      <label>Contraseña
-        <input type="password" id="loginPassword" required>
-      </label>
-      <div class="form-actions">
-        <button type="submit" class="btn-primary">Ingresar</button>
-      </div>
-      <div class="gate-error" id="loginError"></div>
-    </form>
-  </div>
-</div>
-
 <!-- APP PRINCIPAL -->
 <div id="appScreen" class="app hidden">
 
@@ -158,7 +138,6 @@
         <label for="mesSelect">Período</label>
         <select id="mesSelect"></select>
       </div>
-      <button class="btn-logout" id="logoutBtn">Cerrar sesión</button>
     </div>
   </header>
 
@@ -306,9 +285,6 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import {
   getFirestore, collection, addDoc, doc, updateDoc, deleteDoc, onSnapshot, getDocs
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import {
-  getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 // ======================================================================
 // 1) PEGÁ ACÁ LOS DATOS DE TU PROYECTO DE FIREBASE (ver README.md)
@@ -333,8 +309,7 @@ if(needsSetup){
 
 function runApp(){
   const app = initializeApp(firebaseConfig);
-  const db = getAuth ? getFirestore(app) : null;
-  const auth = getAuth(app);
+  const db = getFirestore(app);
   const ventasCol = collection(db, 'ventas');
 
   let ventas = [];
@@ -349,32 +324,8 @@ function runApp(){
     colocacionRequiere: false, colocacionMonto: 0, colocacionHizo: ''
   };
 
-  onAuthStateChanged(auth, (user) => {
-    if(user){
-      document.getElementById('loginScreen').classList.add('hidden');
-      document.getElementById('appScreen').classList.remove('hidden');
-      iniciarEscucha();
-    } else {
-      document.getElementById('appScreen').classList.add('hidden');
-      document.getElementById('loginScreen').classList.remove('hidden');
-      if(unsubscribeVentas) unsubscribeVentas();
-    }
-  });
-
-  document.getElementById('loginForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const email = document.getElementById('loginEmail').value.trim();
-    const password = document.getElementById('loginPassword').value;
-    const errorEl = document.getElementById('loginError');
-    errorEl.textContent = '';
-    try{
-      await signInWithEmailAndPassword(auth, email, password);
-    }catch(err){
-      errorEl.textContent = 'No se pudo ingresar. Revisá el email y la contraseña.';
-    }
-  });
-
-  document.getElementById('logoutBtn').addEventListener('click', () => signOut(auth));
+  document.getElementById('appScreen').classList.remove('hidden');
+  iniciarEscucha();
 
   async function iniciarEscucha(){
     let seeded = false;
@@ -593,12 +544,12 @@ function numeroDesdeInput(id){
       marco: document.getElementById('fMarco').value,
       cliente: document.getElementById('fCliente').value.trim(),
       vendedor: document.getElementById('fVendedor').value,
-      precio: Number(document.getElementById('fPrecio').value) || 0,
+      precio: numeroDesdeInput('fPrecio'),
       envioRequiere: document.getElementById('fEnvioReq').checked,
-      envioMonto: Number(document.getElementById('fEnvioMonto').value) || 0,
+      envioMonto: numeroDesdeInput('fEnvioMonto'),
       envioHizo: document.getElementById('fEnvioHizo').value,
       colocacionRequiere: document.getElementById('fColocacionReq').checked,
-      colocacionMonto: Number(document.getElementById('fColocacionMonto').value) || 0,
+      colocacionMonto: numeroDesdeInput('fColocacionMonto'),
       colocacionHizo: document.getElementById('fColocacionHizo').value
     };
     try{
